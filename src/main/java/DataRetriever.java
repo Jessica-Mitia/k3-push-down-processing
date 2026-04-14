@@ -5,7 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class DataRetriever {
-    public List<VenteParModele> getVenteParModele(Connection conn) throws Exception {
+    public List<VenteParModele> getVenteParModele() throws Exception {
+        DBConnection db = new DBConnection();
 
         List<VenteParModele> result = new ArrayList<>();
 
@@ -17,25 +18,26 @@ public class DataRetriever {
         GROUP BY mv.marque, mv.modele
     """;
 
-        PreparedStatement ps = conn.prepareStatement(sql);
-        ResultSet rs = ps.executeQuery();
+        try (Connection conn = db.getDBConnection();
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ResultSet rs = ps.executeQuery();) {
+            while(rs.next()) {
 
-        while(rs.next()) {
+                VenteParModele obj = new VenteParModele();
 
-            VenteParModele obj = new VenteParModele();
+                obj.setMarque(rs.getString("marque"));
+                obj.setModele(rs.getString("modele"));
+                obj.setNbrePiecesVendus(rs.getInt("nbre_pieces_vendus"));
 
-            obj.setMarque(rs.getString("marque"));
-            obj.setModele(rs.getString("modele"));
-            obj.setNbrePiecesVendus(rs.getInt("nbre_pieces_vendus"));
-
-            result.add(obj);
+                result.add(obj);
+            }
         }
 
         return result;
     }
 
-    public VenteParMarque getVenteParMarque(Connection conn) throws Exception {
-
+    public VenteParMarque getVenteParMarque() throws Exception {
+        DBConnection db = new DBConnection();
         String sql = """
         SELECT
         SUM(CASE WHEN mv.marque='KIA' THEN v.quantite ELSE 0 END) AS nbre_piece_kia,
@@ -45,21 +47,23 @@ public class DataRetriever {
         JOIN Vente v ON v.id_piece_auto = pa.id
     """;
 
-        PreparedStatement ps = conn.prepareStatement(sql);
-        ResultSet rs = ps.executeQuery();
-
         VenteParMarque obj = new VenteParMarque();
 
-        if(rs.next()) {
+        try (Connection conn = db.getDBConnection();
+        PreparedStatement ps = conn.prepareStatement(sql);
+        ResultSet rs = ps.executeQuery();) {
+            if(rs.next()) {
 
-            obj.setNbrePieceKia(rs.getInt("nbre_piece_kia"));
-            obj.setNbrePieceDaewoo(rs.getInt("nbre_piece_daewoo"));
+                obj.setNbrePieceKia(rs.getInt("nbre_piece_kia"));
+                obj.setNbrePieceDaewoo(rs.getInt("nbre_piece_daewoo"));
+            }
         }
 
         return obj;
     }
 
-    public List<PourcentageVente> getPourcentageVente(Connection conn) throws Exception {
+    public List<PourcentageVente> getPourcentageVente() throws Exception {
+        DBConnection db = new DBConnection();
 
         List<PourcentageVente> result = new ArrayList<>();
 
@@ -74,17 +78,18 @@ public class DataRetriever {
         GROUP BY mv.marque
     """;
 
+        try (Connection conn = db.getDBConnection();
         PreparedStatement ps = conn.prepareStatement(sql);
-        ResultSet rs = ps.executeQuery();
+        ResultSet rs = ps.executeQuery();) {
+            while(rs.next()) {
 
-        while(rs.next()) {
+                PourcentageVente obj = new PourcentageVente();
 
-            PourcentageVente obj = new PourcentageVente();
+                obj.setMarque(rs.getString("marque"));
+                obj.setPourcentage(rs.getDouble("pourcentage"));
 
-            obj.setMarque(rs.getString("marque"));
-            obj.setPourcentage(rs.getDouble("pourcentage"));
-
-            result.add(obj);
+                result.add(obj);
+            }
         }
 
         return result;
